@@ -1,0 +1,41 @@
+steps:
+# 步驟 1: 建立 Docker 映像檔
+- name: 'gcr.io/cloud-builders/docker'
+  id: Build
+  args:
+  - 'build'
+  - '-t'
+  # 映像檔名稱格式: LOCATION-docker.pkg.dev/PROJECT_ID/REPOSITORY/IMAGE_NAME:$COMMIT_SHA
+  - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}'
+  - '.' # 使用當前目錄的 Dockerfile
+
+# 步驟 2: 將映像檔推送到 Artifact Registry
+- name: 'gcr.io/cloud-builders/docker'
+  id: Push
+  args:
+  - 'push'
+  - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}'
+
+# 步驟 3: 部署到 Cloud Run
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  id: Deploy
+  entrypoint: gcloud
+  args:
+  - 'run'
+  - 'deploy'
+  - '${_SERVICE_NAME}' # Cloud Run 服務名稱 (例如: kong-gateway)
+  - '--image'
+  - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}'
+  - '--region'
+  - '${_REGION}' # Cloud Run 部署區域
+  - '--platform'
+  - 'managed'
+  - '--allow-unauthenticated' # 根據需求設定是否允許未驗證訪問
+  - '--port'
+  - '8000' # Kong 預設的 Proxy 埠口
+
+substitutions:
+  _SERVICE_NAME: kong-gateway # 您的 Cloud Run 服務名稱
+  _REPO_NAME: api-gateway    # 您的 Artifact Registry 倉庫名稱
+  _REGION: us-central1       # 您的 Cloud Run 區域
+  _LOCATION: us-central1     # 您的 Artifact Registry 區域 (通常與 Cloud Run 區域相同)

@@ -1,0 +1,43 @@
+# 頂層版本，通常不需要修改
+_format_version: "3.0" 
+
+# --- 1. 服務 (Services) 配置 ---
+# 服務定義了 Kong 要代理的後端目標。
+
+services:
+- name: my-service  # 服務的名稱
+  url: https://api.example.com/v1 # 後端 API 的 URL
+  host: api.example.com # 後端 API 的 Host
+  protocol: https
+  port: 443
+  retries: 5
+  connect_timeout: 60000
+  write_timeout: 60000
+  read_timeout: 60000
+
+  # --- 2. 路由 (Routes) 配置 ---
+  # 路由定義了客戶端如何到達這個服務。
+  routes:
+  - name: my-route
+    paths:
+    - /  # 當客戶端訪問 Kong 的 /api/v1 時，流量會被導向 my-service
+    strip_path: false # 剝離 /api/v1，只將剩下的路徑傳遞給後端 API
+    methods:
+    - GET
+    - POST
+    
+  # --- 3. 插件 (Plugins) 配置 ---
+  # 在服務層級啟用插件，影響所有流經此服務的流量。
+  plugins:
+  
+  # 啟用 Rate Limiting 插件
+  - name: rate-limiting
+    config:
+      minute: 5  # 每分鐘限制 5 個請求
+      policy: local # 使用本地記憶體計數
+      
+  # 啟用 Basic Auth 身份驗證插件 (需要先創建 Consumer)
+  - name: basic-auth
+    
+  # 啟用 Prometheus 監控插件
+  - name: prometheus
